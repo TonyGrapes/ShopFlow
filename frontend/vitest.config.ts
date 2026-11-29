@@ -54,9 +54,10 @@ export default defineConfig({
         //   H.19 (adds 8; VerifyEmailPage 100%): 91.01% -> 88
         //   H.20 (adds 13; router/guards/providers/layout/App 100%,
         //   удалён мёртвый ProtectedRoute): 94.33% -> 91
-        // Next: Header + мелкие компоненты. Branch/function gates deferred (v8 odd
+        //   H.21 (adds 9; Header 100%): 94.51% -> 92
+        // Next: FavoriteButton/AddToCartButton/ProductCard/FilterBar. Branch/function gates deferred (v8 odd
         // numbers for uncalled code, vitest-dev/vitest#2390).
-        lines: 91,
+        lines: 92,
        },
      },
    },
