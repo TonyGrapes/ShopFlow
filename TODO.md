@@ -14,6 +14,7 @@
 - [x] Покрыт `ProfilePage` (H.17): 100%, общий coverage 86.97%.
 - [x] Покрыт `AddressesPage` (H.18): 100%, общий coverage 89.51%.
 - [x] Покрыт `VerifyEmailPage` (H.19): 100%, общий coverage 91.01%.
+- [x] Покрыт app shell (H.20): router/guards/providers/RootProviders/StorefrontLayout/App 100%; удалён мёртвый `ProtectedRoute`; общий coverage 94.33%.
 - [x] Покрыты `AdminDashboardPage`/`RevenueChart`/`AdminLayout`/`ToastContainer` (H.16): 100%, общий coverage 83.68%.
 - [x] Покрыт `AdminCategoriesPage` (H.15): 100%, общий coverage 81.43%.
 - [x] Покрыт `AdminOrdersPage` (H.14): 100% (+ shared `Pagination` 100%), общий coverage 79.50%.
@@ -26,6 +27,6 @@
 
 ## Open
 
-- [ ] App shell: guards/router/providers/StorefrontLayout; `App`.
+- [ ] Компоненты: `Header`, `FavoriteButton`, `AddToCartButton`, legacy `ProductCard`, `FilterBar`.
 - [ ] Опционально: отдельный `backend/.env.db-test` только с `POSTGRES_*`, чтобы не засорять `docker compose config` лишними переменными. Текущий вариант рабочий.
-- [ ] Branch/function coverage gates отложены: v8 даёт странные числа для непокрытого кода (vitest-dev/vitest#2390). Сейчас gate только по `lines` (91.01%, порог 88).
+- [ ] Branch/function coverage gates отложены: v8 даёт странные числа для непокрытого кода (vitest-dev/vitest#2390). Сейчас gate только по `lines` (94.33%, порог 91).
