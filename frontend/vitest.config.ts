@@ -55,9 +55,11 @@ export default defineConfig({
         //   H.20 (adds 13; router/guards/providers/layout/App 100%,
         //   удалён мёртвый ProtectedRoute): 94.33% -> 91
         //   H.21 (adds 9; Header 100%): 94.51% -> 92
-        // Next: FavoriteButton/AddToCartButton/ProductCard/FilterBar. Branch/function gates deferred (v8 odd
+        //   H.22 (adds 26; FavoriteButton/AddToCartButton/ProductCard/
+        //   ProductGrid/StatusBadge 100%): 95.79% -> 93
+        // Next: FilterBar/QuickView/catalog ProductCard. Branch/function gates deferred (v8 odd
         // numbers for uncalled code, vitest-dev/vitest#2390).
-        lines: 92,
+        lines: 93,
        },
      },
    },
