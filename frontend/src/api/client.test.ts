@@ -233,6 +233,30 @@ describe("обёртка ошибок (ApiError)", () => {
     expect(err.detail).toBe("body.email: invalid email; required");
   });
 
+  it("validation array с примитивом → String(item)", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        { detail: ["plain boom", { loc: ["x"], msg: "bad" }] },
+        422,
+        "Unprocessable Entity"
+      )
+    );
+
+    const err = (await apiGet("/x").catch((e) => e)) as ApiError;
+
+    expect(err.detail).toBe("plain boom; x: bad");
+  });
+
+  it("detail-объект → Request failed", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ detail: { nested: true } }, 400, "Bad Request")
+    );
+
+    const err = (await apiGet("/x").catch((e) => e)) as ApiError;
+
+    expect(err.detail).toBe("Request failed");
+  });
+
   it("не-JSON тело → detail = текст", async () => {
     fetchMock.mockResolvedValue(
       makeResponse({

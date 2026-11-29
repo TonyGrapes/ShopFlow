@@ -61,9 +61,11 @@ export default defineConfig({
         //   удалён мёртвый FilterBar): 99.15% -> 96
         //   H.24 (adds 13; catalog Pagination/RecentlyViewedStrip 100%):
         //   99.50% -> 97
-        // Next: финальные хвосты (CartPage/icons/labels/client/useToast). Branch/function gates deferred (v8 odd
+        //   H.25 (adds 13; client/labels/useToast/CartPage/CatalogPage,
+        //   удалён мёртвый CheckIcon): 99.82% -> 98
+        // Остаток — 10 недостижимых строк (defensive guards/switch). Branch/function gates deferred (v8 odd
         // numbers for uncalled code, vitest-dev/vitest#2390).
-        lines: 97,
+        lines: 98,
        },
      },
    },

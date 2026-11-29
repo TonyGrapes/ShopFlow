@@ -194,6 +194,17 @@ describe("CatalogPage (features/catalog)", () => {
     });
   });
 
+  it("page из URL больше totalPages → сбрасывается на 1", async () => {
+    mList.mockResolvedValue(makePage([PRODUCT], 1));
+    renderPage("/?page=5");
+
+    await waitFor(() =>
+      expect(mList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1 })
+      )
+    );
+  });
+
   it("фильтр по категории и чип активного фильтра", async () => {
     const user = userEvent.setup();
     mCategories.mockResolvedValue([{ ...CATEGORY, path: "1.2" }]);

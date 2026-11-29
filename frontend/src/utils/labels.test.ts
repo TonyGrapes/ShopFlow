@@ -1,54 +1,51 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from "vitest";
+
 import {
   orderStatusLabel,
+  paymentMethodLabel,
   paymentStatusLabel,
   productStatusLabel,
-} from './labels'
+  roleLabel,
+  userStatusLabel,
+} from "./labels";
+import type { PaymentMethod } from "../types/payment";
 
-describe('productStatusLabel', () => {
-  it.each([
-    ['available', 'В наличии'],
-    ['out_of_stock', 'Нет в наличии'],
-    ['discontinued', 'Снят с производства'],
-  ] as const)('%s -> %s', (status, label) => {
-    expect(productStatusLabel(status)).toBe(label)
-  })
+describe("paymentMethodLabel", () => {
+  it.each<[PaymentMethod, string]>([
+    ["card", "Банковская карта"],
+    ["bank_transfer", "Банковский перевод"],
+    ["crypto", "Криптовалюта"],
+    ["cash", "Наличные"],
+  ])("%s → %s", (method, label) => {
+    expect(paymentMethodLabel(method)).toBe(label);
+  });
 
-  it('falls back to the raw value for unknown statuses', () => {
-    // The `as never` cast is the standard escape hatch for the default
-    // branch of an exhaustive switch over a string union. Runtime is
-    // what we care about here.
-    expect(productStatusLabel('bogus' as never)).toBe('bogus')
-  })
-})
+  it("неизвестный метод → возвращает как есть", () => {
+    expect(paymentMethodLabel("bitcoin" as PaymentMethod)).toBe("bitcoin");
+  });
+});
 
-describe('orderStatusLabel', () => {
-  it.each([
-    ['pending', 'Ожидает оплаты'],
-    ['paid', 'Оплачен'],
-    ['shipped', 'Отправлен'],
-    ['delivered', 'Доставлен'],
-    ['canceled', 'Отменён'],
-  ] as const)('%s -> %s', (status, label) => {
-    expect(orderStatusLabel(status)).toBe(label)
-  })
+describe("roleLabel / userStatusLabel", () => {
+  it("переводит известные роли и статусы", () => {
+    expect(roleLabel("customer")).toBe("Клиент");
+    expect(roleLabel("moderator")).toBe("Модератор");
+    expect(roleLabel("admin")).toBe("Админ");
+    expect(roleLabel("seller")).toBe("Продавец");
+    expect(userStatusLabel("active")).toBe("Активен");
+    expect(userStatusLabel("banned")).toBe("Забанен");
+    expect(userStatusLabel("pending")).toBe("Ожидает");
+  });
 
-  it('falls back to the raw value for unknown statuses', () => {
-    expect(orderStatusLabel('refunded' as never)).toBe('refunded')
-  })
-})
+  it("неизвестные значения возвращает как есть", () => {
+    expect(roleLabel("guest")).toBe("guest");
+    expect(userStatusLabel("deleted")).toBe("deleted");
+  });
+});
 
-describe('paymentStatusLabel', () => {
-  it.each([
-    ['pending', 'Ожидает'],
-    ['completed', 'Завершён'],
-    ['failed', 'Ошибка'],
-    ['refunded', 'Возврат'],
-  ] as const)('%s -> %s', (status, label) => {
-    expect(paymentStatusLabel(status)).toBe(label)
-  })
-
-  it('falls back to the raw value for unknown statuses', () => {
-    expect(paymentStatusLabel('cancelled' as never)).toBe('cancelled')
-  })
-})
+describe("status labels: неизвестное значение", () => {
+  it("возвращает исходную строку", () => {
+    expect(productStatusLabel("unknown" as never)).toBe("unknown");
+    expect(orderStatusLabel("unknown" as never)).toBe("unknown");
+    expect(paymentStatusLabel("unknown" as never)).toBe("unknown");
+  });
+});

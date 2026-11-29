@@ -176,6 +176,20 @@ describe("CartPage", () => {
     await waitFor(() => expect(updateItem).toHaveBeenCalledWith(1, 3));
   });
 
+  it("кнопка «−» уменьшает количество", async () => {
+    const user = userEvent.setup();
+    const updateItem = vi.fn().mockResolvedValue(makeCart());
+    renderWithProviders(<CartPage />, {
+      cart: { cart: makeCart(), updateItem },
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: "Уменьшить количество" })
+    );
+
+    await waitFor(() => expect(updateItem).toHaveBeenCalledWith(1, 1));
+  });
+
   it("кнопка «−» заблокирована при quantity=1", () => {
     renderWithProviders(<CartPage />, {
       cart: { cart: makeCart({ items: [makeItem({ quantity: 1 })] }) },
