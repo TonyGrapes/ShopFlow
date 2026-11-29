@@ -59,9 +59,11 @@ export default defineConfig({
         //   ProductGrid/StatusBadge 100%): 95.79% -> 93
         //   H.23 (adds 32; QuickView/catalog ProductCard 100%,
         //   удалён мёртвый FilterBar): 99.15% -> 96
-        // Next: catalog Pagination/RecentlyViewedStrip + хвосты. Branch/function gates deferred (v8 odd
+        //   H.24 (adds 13; catalog Pagination/RecentlyViewedStrip 100%):
+        //   99.50% -> 97
+        // Next: финальные хвосты (CartPage/icons/labels/client/useToast). Branch/function gates deferred (v8 odd
         // numbers for uncalled code, vitest-dev/vitest#2390).
-        lines: 96,
+        lines: 97,
        },
      },
    },

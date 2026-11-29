@@ -18,6 +18,7 @@
 - [x] Покрыт `Header` (H.21): 100%, общий coverage 94.51%.
 - [x] Покрыты FavoriteButton/AddToCartButton/legacy ProductCard/ProductGrid/StatusBadge (H.22): 100%, общий coverage 95.79%.
 - [x] Покрыты QuickView и catalog ProductCard (H.23): 100%; удалён мёртвый `FilterBar`; общий coverage 99.15%.
+- [x] Покрыты catalog Pagination/RecentlyViewedStrip (H.24): 100%, общий coverage 99.50%.
 - [x] Покрыты `AdminDashboardPage`/`RevenueChart`/`AdminLayout`/`ToastContainer` (H.16): 100%, общий coverage 83.68%.
 - [x] Покрыт `AdminCategoriesPage` (H.15): 100%, общий coverage 81.43%.
 - [x] Покрыт `AdminOrdersPage` (H.14): 100% (+ shared `Pagination` 100%), общий coverage 79.50%.
@@ -30,6 +31,6 @@
 
 ## Open
 
-- [ ] Хвосты: catalog `Pagination`/`RecentlyViewedStrip`, `CartPage`, `icons`, `labels`, `client`, `useToast`.
+- [ ] Финальные хвосты: `CartPage`, `icons`, `labels`, `client`, `useToast`, `CatalogPage`, `useCatalogFilters`, `FavoritesProvider` (часть веток недостижима).
 - [ ] Опционально: отдельный `backend/.env.db-test` только с `POSTGRES_*`, чтобы не засорять `docker compose config` лишними переменными. Текущий вариант рабочий.
-- [ ] Branch/function coverage gates отложены: v8 даёт странные числа для непокрытого кода (vitest-dev/vitest#2390). Сейчас gate только по `lines` (99.15%, порог 96).
+- [ ] Branch/function coverage gates отложены: v8 даёт странные числа для непокрытого кода (vitest-dev/vitest#2390). Сейчас gate только по `lines` (99.50%, порог 97).
