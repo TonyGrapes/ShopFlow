@@ -74,13 +74,24 @@ export function OrderDetailPage() {
     setPaying(true);
     setPaymentError(null);
     try {
-      await payOrder(order.public_id, {
+      const payment = await payOrder(order.public_id, {
         method: paymentMethod,
         external_id: crypto.randomUUID(),
       });
+
+      // ЮKassa: платёж создан на стороне шлюза, уводим клиента на
+      // страницу подтверждения. Статус заказа обновится после вебхука.
+      if (payment.confirmation_url !== null) {
+        window.location.href = payment.confirmation_url;
+        return;
+      }
+
+      // Эмулятор: confirmation_url нет, платёж сразу completed.
       const updated = await fetchOrder(order.public_id);
       setOrder(updated);
-      showToast("Заказ оплачен", "success");
+      if (payment.status === "completed") {
+        showToast("Заказ оплачен", "success");
+      }
     } catch (err) {
       setPaymentError(getErrorMessage(err));
     } finally {

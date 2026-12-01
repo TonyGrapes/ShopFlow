@@ -22,6 +22,8 @@ export interface PaymentResponse {
   status: PaymentStatus;
   amount: Money;
   currency: string;
+  provider: string;
+  confirmation_url: string | null;
   method: PaymentMethod;
   external_id: string | null;
   paid_at: string | null;
