@@ -32,6 +32,8 @@ class TestProcessPaymentHappy:
         assert payment.status == PaymentStatus.COMPLETED
         assert payment.amount == order.total
         assert payment.paid_at is not None
+        assert payment.provider == "emulator"
+        assert payment.confirmation_url is None
 
         # order перешёл в paid
         assert order.status == OrderStatus.PAID

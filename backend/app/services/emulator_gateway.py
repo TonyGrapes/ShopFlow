@@ -43,6 +43,7 @@ class EmulatorGateway(PaymentGateway):
             status=GatewayStatus.SUCCEEDED,
             amount=amount,
             currency=currency,
+            provider="emulator",
             confirmation_url=None,
             paid_at=datetime.now(UTC),
         )
@@ -61,6 +62,7 @@ class EmulatorGateway(PaymentGateway):
             status=GatewayStatus.SUCCEEDED,
             amount=Decimal("0.00"),
             currency="RUB",
+            provider="emulator",
             confirmation_url=None,
             paid_at=datetime.now(UTC),
         )

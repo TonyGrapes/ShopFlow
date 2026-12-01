@@ -29,12 +29,16 @@ class GatewayPayment:
     status: GatewayStatus
     amount: Decimal
     currency: str
+    provider: str
     confirmation_url: str | None = None
     paid_at: datetime | None = None
 
 
 class PaymentGateway(ABC):
     """Контракт платёжного шлюза."""
+
+    # Имя провайдера для сохранения в Payment.provider.
+    provider: str = "emulator"
 
     @abstractmethod
     async def create_payment(

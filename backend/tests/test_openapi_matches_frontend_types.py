@@ -112,8 +112,8 @@ SCHEMA_FIELDS = {
     },
     "PaymentRequest": {"external_id", "method"},
     "PaymentResponse": {
-        "public_id", "status", "amount", "currency", "method",
-        "external_id", "paid_at", "created_at",
+        "public_id", "status", "amount", "currency", "provider",
+        "confirmation_url", "method", "external_id", "paid_at", "created_at",
     },
 }
 

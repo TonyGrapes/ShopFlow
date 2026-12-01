@@ -116,6 +116,7 @@ class _StaticGateway(PaymentGateway):
             status=self.status,
             amount=kwargs["amount"],
             currency=kwargs["currency"],
+            provider="emulator",
             paid_at=None,
         )
 
