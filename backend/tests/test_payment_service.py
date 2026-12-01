@@ -11,6 +11,12 @@ from app.core.exceptions import ConflictError, ValidationError
 from app.db.enum import OrderStatus, PaymentMethod, PaymentStatus
 from app.models.payment import Payment
 from app.services import payment_service
+from app.services.emulator_gateway import EmulatorGateway
+from app.services.payment_gateway import (
+    GatewayPayment,
+    GatewayStatus,
+    PaymentGateway,
+)
 
 
 class TestProcessPaymentHappy:
@@ -25,10 +31,15 @@ class TestProcessPaymentHappy:
             method=PaymentMethod.CARD,
         )
         assert payment.id is not None
-        assert payment.external_id == "ext-1"
+        # external_id теперь генерирует шлюз, а клиентский ключ — лишь
+        # idempotence_key для вызова шлюза.
+        assert payment.external_id is not None
+        assert payment.external_id != "ext-1"
         assert payment.status == PaymentStatus.COMPLETED
         assert payment.amount == order.total
         assert payment.paid_at is not None
+        assert payment.provider == "emulator"
+        assert payment.confirmation_url is None
 
         # order перешёл в paid
         assert order.status == OrderStatus.PAID
@@ -55,9 +66,10 @@ class TestProcessPaymentIdempotency:
 
         # Только один Payment в БД
         payments = (await db_session.execute(
-            select(Payment).where(Payment.external_id == "ext-2")
+            select(Payment).where(Payment.order_id == order.id)
         )).scalars().all()
         assert len(payments) == 1
+        assert p1.external_id == p2.external_id
 
     @pytest.mark.asyncio
     async def test_same_external_id_different_order_409(
@@ -125,10 +137,83 @@ class TestProcessPaymentStateChecks:
     async def test_no_external_id_creates_new_payment(
         self, db_session, order
     ):
-        """Без external_id — каждый вызов создаёт новый Payment."""
+        """Без external_id — шлюзу уходит сгенерированный idempotence_key."""
         p1 = await payment_service.process_payment(
             db=db_session, order=order,
             external_id=None, method=PaymentMethod.CARD,
         )
-        assert p1.external_id is None
+        assert p1.external_id is not None
         assert p1.status == PaymentStatus.COMPLETED
+
+
+class _PendingYooKassaGateway(PaymentGateway):
+    """YooKassa-подобный шлюз: платёж создан и ждёт подтверждения."""
+
+    provider = "yookassa"
+
+    async def create_payment(self, **kwargs) -> GatewayPayment:
+        return GatewayPayment(
+            external_id="yk-pending-1",
+            status=GatewayStatus.PENDING,
+            amount=kwargs["amount"],
+            currency=kwargs["currency"],
+            provider="yookassa",
+            confirmation_url="https://yookassa.ru/checkout/yk-pending-1",
+            paid_at=None,
+        )
+
+    async def get_payment(self, external_id: str) -> GatewayPayment:
+        raise NotImplementedError
+
+
+class TestProcessPaymentGatewayFields:
+    """ПЗ-1.4: поля из ответа шлюза и редирект/эмулятор."""
+
+    @pytest.mark.asyncio
+    async def test_emulator_succeeds_without_confirmation_url(
+        self, db_session, order
+    ):
+        payment = await payment_service.process_payment(
+            db=db_session,
+            order=order,
+            external_id="emulator-key",
+            method=PaymentMethod.CARD,
+            gateway=EmulatorGateway(),
+        )
+
+        assert payment.status == PaymentStatus.COMPLETED
+        assert payment.provider == "emulator"
+        assert payment.confirmation_url is None
+        assert payment.paid_at is not None
+        assert order.status == OrderStatus.PAID
+
+    @pytest.mark.asyncio
+    async def test_pending_yookassa_saves_confirmation_url(
+        self, db_session, order
+    ):
+        gateway = _PendingYooKassaGateway()
+        payment = await payment_service.process_payment(
+            db=db_session,
+            order=order,
+            external_id="yookassa-key",
+            method=PaymentMethod.CARD,
+            gateway=gateway,
+        )
+
+        assert payment.status == PaymentStatus.PENDING
+        assert payment.provider == "yookassa"
+        assert payment.external_id == "yk-pending-1"
+        assert (
+            payment.confirmation_url
+            == "https://yookassa.ru/checkout/yk-pending-1"
+        )
+        assert payment.paid_at is None
+        # Заказ остаётся pending до подтверждения через вебхук.
+        assert order.status == OrderStatus.PENDING
+
+        response = payment_service.serialize_payment(payment)
+        assert (
+            response.confirmation_url
+            == "https://yookassa.ru/checkout/yk-pending-1"
+        )
+        assert response.provider == "yookassa"

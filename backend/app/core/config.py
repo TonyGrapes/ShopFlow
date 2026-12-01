@@ -1,9 +1,10 @@
 # app/core/config.py
+import json
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -53,6 +54,33 @@ class Settings(BaseSettings):
     MINIO_USE_SSL: bool = False
     MINIO_PORT: int = 9000
     MINIO_CONSOLE_PORT: int = 9001
+
+    # ==========================================
+    # PAYMENTS
+    # ==========================================
+    # "" или "emulator" → EmulatorGateway; "yookassa" → реальный шлюз.
+    PAYMENT_GATEWAY: str = Field(
+        default="",
+        description='Платёжный шлюз: "" | "emulator" | "yookassa"',
+    )
+    YOOKASSA_SHOP_ID: str = ""
+    YOOKASSA_SECRET_KEY: SecretStr = SecretStr("")
+    YOOKASSA_RETURN_URL: str = ""
+    YOOKASSA_API_URL: str = "https://api.yookassa.ru/v3"
+    # CSV/JSON список разрешённых IP уведомлений ЮKassa.
+    # NoDecode: pydantic-settings не пытается парсить env как JSON сам —
+    # формат разбирает _parse_webhook_ips (пустая строка → []).
+    YOOKASSA_WEBHOOK_IPS: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+    )
+    # Дев-симулятор оплаты (эмулятор → PENDING + simulate-payment URL).
+    ENABLE_DEV_PAYMENTS: bool = False
+    # Воркер: сверка зависших PENDING-платежей и ранних вебхук-событий.
+    STALE_PAYMENT_THRESHOLD_MINUTES: int = Field(default=15, gt=0)
+    EARLY_EVENT_RETRY_DELAY_MINUTES: int = Field(default=1, ge=0)
+    EARLY_EVENT_EXPIRE_HOURS: int = Field(default=1, gt=0)
+    # Используется только dev-эмулятором для подписи уведомлений.
+    WEBHOOK_SECRET: str = ""
 
     # ==========================================
     # AUTH
@@ -139,6 +167,28 @@ class Settings(BaseSettings):
                     "CORS_ORIGINS must not contain localhost/127.0.0.1 in prod"
                 )
         return self
+
+    @field_validator("YOOKASSA_WEBHOOK_IPS", mode="before")
+    @classmethod
+    def _parse_webhook_ips(cls, value):
+        """
+        Разбирает YOOKASSA_WEBHOOK_IPS из env.
+
+        Поддерживает:
+        - пустое значение → [];
+        - CSV: "1.2.3.4, 5.6.7.8" → ["1.2.3.4", "5.6.7.8"];
+        - JSON-список: '["1.2.3.4", "5.6.7.8"]' → список.
+        """
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                return []
+            if value.startswith("["):
+                return json.loads(value)
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
 
     @field_validator("SECRET_KEY")
     @classmethod

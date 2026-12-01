@@ -57,6 +57,15 @@ class Payment(TimeStampMixin, Base):
         nullable=False
     )
 
+    provider: Mapped[str] = mapped_column(
+        Text,
+        default="emulator",
+        server_default="emulator",
+        nullable=False,
+    )
+
+    confirmation_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     payment_method: Mapped[PaymentMethod] = mapped_column(
         SAEnum(
             PaymentMethod,
@@ -95,6 +104,13 @@ class Payment(TimeStampMixin, Base):
             "idx_payments_external_id", "external_id",
             unique=True, postgresql_where=(external_id.isnot(None))
             ),
+        # Один completed-платёж на заказ. Pending/failed/refunded не мешают.
+        Index(
+            "uq_payments_order_completed",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status = 'completed'"),
+        ),
         Index("ix_payments_public_id", "public_id", unique=True),
     )
 

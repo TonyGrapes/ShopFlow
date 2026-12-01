@@ -22,10 +22,12 @@ from app.api.v1.endpoints import (
     auth,
     cart,
     categories,
+    dev_payments,
     favorites,
     orders,
     products,
     reviews,
+    webhooks,
 )
 from app.core.config import get_settings
 from app.core.exceptions import AppError
@@ -154,6 +156,8 @@ app.include_router(admin_refunds.router, prefix="/api/v1")
 app.include_router(admin_products.router, prefix="/api/v1")
 app.include_router(admin_users.router, prefix="/api/v1")
 app.include_router(admin_dashboard.router, prefix="/api/v1")
+app.include_router(webhooks.router, prefix="/api/v1")
+app.include_router(dev_payments.router, prefix="/api/v1")
 
 
 @app.get("/")

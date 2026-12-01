@@ -42,6 +42,8 @@ function makePayment(
     status: "completed",
     amount: "1800.00",
     currency: "RUB",
+    provider: "emulator",
+    confirmation_url: null,
     method: "card",
     external_id: null,
     paid_at: "2026-01-02T00:00:00Z",
@@ -270,6 +272,8 @@ describe("OrderDetailPage", () => {
       status: "completed",
       amount: "1800.00",
       currency: "RUB",
+      provider: "emulator",
+      confirmation_url: null,
       method: "bank_transfer",
       external_id: null,
       paid_at: "2026-01-02T00:00:00Z",
@@ -339,5 +343,71 @@ describe("OrderDetailPage", () => {
     expect(
       screen.getByRole("button", { name: "Оплатить" })
     ).toBeEnabled();
+  });
+
+  it("оплата с confirmation_url → редирект на страницу ЮKassa", async () => {
+    const user = userEvent.setup();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { href: "" },
+    });
+
+    try {
+      mPayOrder.mockResolvedValue(
+        makePayment({
+          status: "pending",
+          provider: "yookassa",
+          confirmation_url: "https://yookassa.ru/checkout/abc",
+          paid_at: null,
+        })
+      );
+      renderOrder();
+
+      await screen.findByRole("heading", { name: "Заказ ord-1" });
+      await user.click(screen.getByRole("button", { name: "Оплатить" }));
+
+      await waitFor(() =>
+        expect(window.location.href).toBe(
+          "https://yookassa.ru/checkout/abc"
+        )
+      );
+      // Редирект уводит клиента, повторный fetch заказа не нужен.
+      expect(mFetchOrder).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it("эмулятор: confirmation_url null и completed → показано «Оплачено»", async () => {
+    const user = userEvent.setup();
+    const paid = makeOrder({
+      status: "paid",
+      payments: [makePayment()],
+    });
+    mFetchOrder
+      .mockResolvedValueOnce(makeOrder())
+      .mockResolvedValueOnce(paid);
+    mPayOrder.mockResolvedValue(
+      makePayment({
+        status: "completed",
+        provider: "emulator",
+        confirmation_url: null,
+      })
+    );
+
+    renderOrder();
+
+    await screen.findByRole("heading", { name: "Заказ ord-1" });
+    await user.click(screen.getByRole("button", { name: "Оплатить" }));
+
+    expect(await screen.findByText("Оплачен")).toBeInTheDocument();
+    expect(mFetchOrder).toHaveBeenCalledTimes(2);
+    expect(
+      screen.queryByRole("button", { name: "Оплатить" })
+    ).not.toBeInTheDocument();
   });
 });

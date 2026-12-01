@@ -30,6 +30,8 @@ class PaymentResponse(BaseModel):
     status: PaymentStatus
     amount: Money
     currency: str
+    provider: str
+    confirmation_url: str | None
     method: PaymentMethod
     external_id: str | None
     paid_at: datetime | None
