@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
 
+from app.core.config import get_settings
 from app.services.payment_gateway import GatewayPayment, GatewayStatus, PaymentGateway
 
 
@@ -38,20 +39,49 @@ class EmulatorGateway(PaymentGateway):
         if cached is not None:
             return cached
 
-        payment = GatewayPayment(
-            external_id=uuid4().hex,
-            status=GatewayStatus.SUCCEEDED,
-            amount=amount,
-            currency=currency,
-            provider="emulator",
-            confirmation_url=None,
-            paid_at=datetime.now(UTC),
-        )
+        if get_settings().ENABLE_DEV_PAYMENTS:
+            # Дев-симулятор: платёж ждёт подтверждения, а «страница оплаты» —
+            # локальный endpoint, который пришлёт вебхук-событие.
+            payment = GatewayPayment(
+                external_id=uuid4().hex,
+                status=GatewayStatus.PENDING,
+                amount=amount,
+                currency=currency,
+                provider="emulator",
+                confirmation_url=(
+                    f"/api/v1/dev/orders/{order_public_id}/simulate-payment"
+                ),
+                paid_at=None,
+            )
+        else:
+            payment = GatewayPayment(
+                external_id=uuid4().hex,
+                status=GatewayStatus.SUCCEEDED,
+                amount=amount,
+                currency=currency,
+                provider="emulator",
+                confirmation_url=None,
+                paid_at=datetime.now(UTC),
+            )
         self._by_idempotence_key[idempotence_key] = payment
         self._by_external_id[payment.external_id] = payment
         return payment
 
     async def get_payment(self, external_id: str) -> GatewayPayment:
+        if get_settings().ENABLE_DEV_PAYMENTS:
+            # В деве сверка должна проходить для только что созданного
+            # PENDING-платежа. Сумма/валюта берутся из кэша создания.
+            known = self._by_external_id.get(external_id)
+            return GatewayPayment(
+                external_id=external_id,
+                status=GatewayStatus.SUCCEEDED,
+                amount=known.amount if known is not None else Decimal("0.00"),
+                currency=known.currency if known is not None else "RUB",
+                provider="emulator",
+                confirmation_url=None,
+                paid_at=datetime.now(UTC),
+            )
+
         known = self._by_external_id.get(external_id)
         if known is not None:
             return known
