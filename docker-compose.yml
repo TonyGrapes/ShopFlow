@@ -133,6 +133,64 @@ services:
       - frontend_net
     restart: unless-stopped
 
+  # ---------- ARQ WORKER ----------
+  worker:
+    build: ./backend
+    image: shopflow-backend
+    container_name: shopflow-worker
+    command: uv run --no-sync arq app.worker.WorkerSettings
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_HOST=${POSTGRES_HOST:-db}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - REDIS_URL=${REDIS_URL}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - PRODUCT_LIST_CACHE_TTL_SECONDS=${PRODUCT_LIST_CACHE_TTL_SECONDS:-60}
+      - MINIO_ENDPOINT=${MINIO_ENDPOINT}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_BUCKET=${MINIO_BUCKET}
+      - MINIO_USE_SSL=${MINIO_USE_SSL}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALGORITHM=${ALGORITHM}
+      - ACCESS_TOKEN_EXPIRES_MINUTES=${ACCESS_TOKEN_EXPIRES_MINUTES}
+      - MINIO_PUBLIC_ENDPOINT=${MINIO_PUBLIC_ENDPOINT}
+      - PAYMENT_GATEWAY=${PAYMENT_GATEWAY:-}
+      - YOOKASSA_SHOP_ID=${YOOKASSA_SHOP_ID:-}
+      - YOOKASSA_SECRET_KEY=${YOOKASSA_SECRET_KEY:-}
+      - YOOKASSA_RETURN_URL=${YOOKASSA_RETURN_URL:-}
+      - YOOKASSA_API_URL=${YOOKASSA_API_URL:-https://api.yookassa.ru/v3}
+      - YOOKASSA_WEBHOOK_IPS=${YOOKASSA_WEBHOOK_IPS:-}
+      - ENABLE_DEV_PAYMENTS=${ENABLE_DEV_PAYMENTS:-false}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:-}
+      - STALE_PAYMENT_THRESHOLD_MINUTES=${STALE_PAYMENT_THRESHOLD_MINUTES:-15}
+      - EARLY_EVENT_RETRY_DELAY_MINUTES=${EARLY_EVENT_RETRY_DELAY_MINUTES:-1}
+      - EARLY_EVENT_EXPIRE_HOURS=${EARLY_EVENT_EXPIRE_HOURS:-1}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    # Воркер не слушает HTTP, поэтому проверяем его через arq --check
+    # (ключ здоровья, который воркер пишет в Redis).
+    healthcheck:
+      test: ["CMD", "uv", "run", "--no-sync", "arq", "--check", "app.worker.WorkerSettings"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/pyproject.toml:/app/pyproject.toml
+      - ./backend/uv.lock:/app/uv.lock
+    networks:
+      - backend_net
+    restart: unless-stopped
+
   # ---------- FRONTEND ----------
   frontend:
     build: ./frontend

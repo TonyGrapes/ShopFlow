@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     )
     # Дев-симулятор оплаты (эмулятор → PENDING + simulate-payment URL).
     ENABLE_DEV_PAYMENTS: bool = False
+    # Воркер: сверка зависших PENDING-платежей и ранних вебхук-событий.
+    STALE_PAYMENT_THRESHOLD_MINUTES: int = Field(default=15, gt=0)
+    EARLY_EVENT_RETRY_DELAY_MINUTES: int = Field(default=1, ge=0)
+    EARLY_EVENT_EXPIRE_HOURS: int = Field(default=1, gt=0)
     # Используется только dev-эмулятором для подписи уведомлений.
     WEBHOOK_SECRET: str = ""
 
