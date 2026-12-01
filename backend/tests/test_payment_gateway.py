@@ -11,6 +11,7 @@ from app.services import payment_service
 from app.services.emulator_gateway import EmulatorGateway
 from app.services.payment_factory import build_payment_gateway
 from app.services.payment_gateway import GatewayPayment, GatewayStatus, PaymentGateway
+from app.services.yookassa_gateway import YooKassaGateway
 
 
 def _settings(**overrides):
@@ -18,6 +19,8 @@ def _settings(**overrides):
         "PAYMENT_GATEWAY": "",
         "YOOKASSA_SHOP_ID": "",
         "YOOKASSA_SECRET_KEY": SecretStr(""),
+        "YOOKASSA_RETURN_URL": "https://shop.example/return",
+        "YOOKASSA_API_URL": "https://api.yookassa.ru/v3",
     }
     base.update(overrides)
     return SimpleNamespace(**base)
@@ -50,14 +53,18 @@ class TestPaymentFactory:
         with pytest.raises(RuntimeError, match="requires YOOKASSA_SHOP_ID"):
             build_payment_gateway(_settings(PAYMENT_GATEWAY="yookassa"))
 
-    def test_yookassa_with_keys_not_implemented_yet(self):
+    @pytest.mark.asyncio
+    async def test_yookassa_with_keys_returns_gateway(self):
         settings = _settings(
             PAYMENT_GATEWAY="yookassa",
             YOOKASSA_SHOP_ID="shop",
             YOOKASSA_SECRET_KEY=SecretStr("secret"),
         )
-        with pytest.raises(NotImplementedError):
-            build_payment_gateway(settings)
+        gateway = build_payment_gateway(settings)
+        try:
+            assert isinstance(gateway, YooKassaGateway)
+        finally:
+            await gateway.aclose()
 
     def test_unknown_gateway_fails(self):
         with pytest.raises(RuntimeError, match="Unknown PAYMENT_GATEWAY"):

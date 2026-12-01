@@ -5,6 +5,7 @@ from functools import lru_cache
 from app.core.config import Settings, get_settings
 from app.services.emulator_gateway import EmulatorGateway
 from app.services.payment_gateway import PaymentGateway
+from app.services.yookassa_gateway import YooKassaGateway
 
 _EMULATOR_MODES = frozenset({"", "emulator"})
 
@@ -32,8 +33,11 @@ def build_payment_gateway(settings: Settings) -> PaymentGateway:
                 "PAYMENT_GATEWAY=yookassa requires "
                 "YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY"
             )
-        raise NotImplementedError(
-            "YooKassaGateway is not implemented yet (planned for PZ-1.2)"
+        return YooKassaGateway(
+            shop_id=settings.YOOKASSA_SHOP_ID,
+            secret_key=settings.YOOKASSA_SECRET_KEY.get_secret_value(),
+            return_url=settings.YOOKASSA_RETURN_URL,
+            api_url=settings.YOOKASSA_API_URL,
         )
 
     raise RuntimeError(f"Unknown PAYMENT_GATEWAY value: {settings.PAYMENT_GATEWAY!r}")
