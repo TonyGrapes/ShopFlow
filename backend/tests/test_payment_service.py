@@ -25,7 +25,10 @@ class TestProcessPaymentHappy:
             method=PaymentMethod.CARD,
         )
         assert payment.id is not None
-        assert payment.external_id == "ext-1"
+        # external_id теперь генерирует шлюз, а клиентский ключ — лишь
+        # idempotence_key для вызова шлюза.
+        assert payment.external_id is not None
+        assert payment.external_id != "ext-1"
         assert payment.status == PaymentStatus.COMPLETED
         assert payment.amount == order.total
         assert payment.paid_at is not None
@@ -55,9 +58,10 @@ class TestProcessPaymentIdempotency:
 
         # Только один Payment в БД
         payments = (await db_session.execute(
-            select(Payment).where(Payment.external_id == "ext-2")
+            select(Payment).where(Payment.order_id == order.id)
         )).scalars().all()
         assert len(payments) == 1
+        assert p1.external_id == p2.external_id
 
     @pytest.mark.asyncio
     async def test_same_external_id_different_order_409(
@@ -125,10 +129,10 @@ class TestProcessPaymentStateChecks:
     async def test_no_external_id_creates_new_payment(
         self, db_session, order
     ):
-        """Без external_id — каждый вызов создаёт новый Payment."""
+        """Без external_id — шлюзу уходит сгенерированный idempotence_key."""
         p1 = await payment_service.process_payment(
             db=db_session, order=order,
             external_id=None, method=PaymentMethod.CARD,
         )
-        assert p1.external_id is None
+        assert p1.external_id is not None
         assert p1.status == PaymentStatus.COMPLETED

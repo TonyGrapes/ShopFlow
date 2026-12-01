@@ -340,7 +340,8 @@ class TestPayOrderEndpoint:
         assert response.status_code == 200, response.json()
 
         body = response.json()
-        assert body["external_id"] == "ext-api-1"
+        assert body["external_id"] is not None
+        assert body["external_id"] != "ext-api-1"
         assert body["status"] == "completed"
         assert Decimal(body["amount"]) == order.total
 

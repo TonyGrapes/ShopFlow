@@ -55,6 +55,21 @@ class Settings(BaseSettings):
     MINIO_CONSOLE_PORT: int = 9001
 
     # ==========================================
+    # PAYMENTS
+    # ==========================================
+    # "" или "emulator" → EmulatorGateway; "yookassa" → реальный шлюз.
+    PAYMENT_GATEWAY: str = Field(
+        default="",
+        description='Платёжный шлюз: "" | "emulator" | "yookassa"',
+    )
+    YOOKASSA_SHOP_ID: str = ""
+    YOOKASSA_SECRET_KEY: SecretStr = SecretStr("")
+    YOOKASSA_RETURN_URL: str = ""
+    YOOKASSA_API_URL: str = "https://api.yookassa.ru/v3"
+    # Используется только dev-эмулятором для подписи уведомлений.
+    WEBHOOK_SECRET: str = ""
+
+    # ==========================================
     # AUTH
     # ==========================================
     SECRET_KEY: SecretStr = Field(..., description="JWT signing key")

@@ -9,6 +9,7 @@ dependencies = [
     "asyncpg>=0.31.0",
     "email-validator>=2.3.0",
     "fastapi>=0.140.0",
+    "httpx>=0.28.1",
     "minio>=7.2.20",
     # Alembic env.py uses sync URL → psycopg2 needed at migration time
     "psycopg2-binary>=2.9.12",
@@ -37,7 +38,6 @@ markers = [
 dev = [
     "asgi-lifespan>=2.1.0",
     "fakeredis>=2.38.0",
-    "httpx>=0.28.1",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
